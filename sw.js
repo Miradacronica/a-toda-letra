@@ -1,5 +1,5 @@
 // Caché para que el juego cargue rápido y funcione sin conexión (salvo ranking y 1 contra 1).
-const V='atl-cdf22b097c';
+const V='atl-91825d7fbb';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(['/','/index.html','/palabras.txt','/pistas.json','/significados.json','/netlify-db.js','/a/fuente/balatro.otf','/a/bg-desierto.webp','/a/bg-bosque.webp'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/')||u.origin!==location.origin&&!u.host.includes('fonts.'))return;
