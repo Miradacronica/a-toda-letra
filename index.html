@@ -435,7 +435,7 @@ ol.rank li.me{color:#f2d36b;background:rgba(242,211,107,.12);border-radius:6px}
 #hitch .hbub b{display:none}#hitch .hbub em{color:#e9a7e6}#hitch .hbub i{font-style:normal;color:#a9c3de}
 #hitch .hbar{width:376px;height:12px;background:#fff;border-radius:0;margin-top:22px;box-shadow:3px 3px 0 #000}#hitch .hbar i{background:#e9a7e6;transition:width .25s linear}
 #secBox{left:72px;right:auto;top:712px;bottom:auto;width:330px;background:none;border:0;padding:0;font-size:32px;line-height:1;text-shadow:3px 3px 0 #000}
-#secBox b{font-size:32px;margin-bottom:6px}
+#secBox b{font-size:1em;margin-bottom:6px}
 #comboBox{left:72px;top:556px;width:auto;min-width:330px}
 #visor{left:calc(50% + 40px);top:570px;gap:14px;height:90px}
 #visor .key{width:92px;height:88px;font-size:46px}
@@ -1652,7 +1652,19 @@ const SECX=3;
 function pickSecret(){if(!dictReady||!R||!R.pool)return null;const ok=w=>w.length>=7&&w.length<=12&&inOrder(w,R.plate)&&bossOk(w)&&DEF(w)&&!/^Forma del verbo/.test(DEF(w));
  const c=R.pool.filter(ok).sort();if(!c.length)return null;const r=rng32(hashStr(R.plate+R.num+(R.daily||'')));return c[Math.floor(r()*c.length)]}
 function renderSec(){const b=$('secBox');if(!R||!R.secret){b.classList.remove('on','got');return}b.classList.add('on');b.classList.toggle('got',!!R.secOk);
- b.innerHTML=R.secOk?`<b>¡Palabra secreta!</b><span>${esc(cap(R.secret))}</span>`:`<b>Palabra secreta ×${SECX}</b><span>${esc(DEF(R.secret)||'')}</span>`}
+ b.innerHTML=R.secOk?`<b>¡Palabra secreta!</b><span>${esc(cap(R.secret))}</span>`:`<b>Palabra secreta ×${SECX}</b><span>${esc(DEF(R.secret)||'')}</span>`;requestAnimationFrame(fitSec)}
+/* la definición de la palabra secreta nunca debe pisar el dinero ni el teclado (Javi, 2026-12-18):
+   se ensancha hasta el teclado, baja la letra si hace falta y, como último recurso, sube hacia el multiplicador */
+function fitSec(){const b=$('secBox');if(!b||!b.classList.contains('on'))return;
+ const k=stage.getBoundingClientRect(),s=k.width/stage.offsetWidth||1,U=r=>({l:(r.left-k.left)/s,t:(r.top-k.top)/s,r:(r.right-k.left)/s,b:(r.bottom-k.top)/s});
+ b.style.top='';b.style.fontSize='';b.style.width='';
+ const kb=U($('kb').getBoundingClientRect()),m=U($('money').getBoundingClientRect()),cb=$('comboBox'),c=cb.offsetParent?U(cb.getBoundingClientRect()):null;
+ const x0=U(b.getBoundingClientRect()).l;b.style.width=Math.max(300,Math.min(520,kb.l-x0-28))+'px';
+ const lim=m.t-18;let f=32;
+ for(;f>=20;f-=2){b.style.fontSize=f+'px';if(U(b.getBoundingClientRect()).b<=lim)return}
+ const h=b.getBoundingClientRect().height/s,top0=U(b.getBoundingClientRect()).t,minTop=c?c.b+14:top0-120;
+ b.style.top=Math.max(minTop,lim-h)+'px'}
+addEventListener('resize',()=>setTimeout(fitSec,60));
 const secHTML=()=>R&&R.secret?`<p class="secEnd">${R.secOk?'Encontraste la palabra secreta: ':'La palabra secreta era '}<button class="mw" data-w="${esc(R.secret)}">${esc(cap(R.secret))}</button></p>`:'';
 
 /* ---------- combo de velocidad ---------- */
