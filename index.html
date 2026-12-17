@@ -23,6 +23,7 @@
 :root{color-scheme:dark;--ink:#f3eee6;--dim:#b9b0a4;--gold:#f2d36b;--red:#e58b78;--blue:#a9c3de;--teal:#6fc1b1;--pink:#e9a7e6}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#120f0e;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @font-face{font-family:"Balatro";src:url(a/fuente/balatro.otf) format("opentype");font-display:block}
 body{font-family:"Balatro","Pixelify Sans",ui-monospace,monospace;color:var(--ink)}
 #stage{position:absolute;left:50%;top:50%;height:1080px;transform-origin:50% 50%}
@@ -185,7 +186,7 @@ p.boss{color:#ffb4a3!important;background:#4a221d;border:3px solid #7a3328;borde
 .panel h1{font-size:96px;margin:0 0 6px;line-height:1;color:var(--gold);text-shadow:6px 6px 0 #6f3c22}
 .panel h2{font-size:58px;margin:0 0 18px;line-height:1.05;color:#fff;text-shadow:4px 4px 0 #000}
 .panel p{font-size:30px;line-height:1.35;color:#e2dacd;margin:10px 0}
-.btn{font:inherit;font-size:40px;padding:14px 40px;border:4px solid #3c2a12;border-radius:10px;background:#e7a33e;color:#2a1b08;box-shadow:inset 0 -8px 0 #b8741e,0 8px 0 #000;cursor:pointer;margin:18px 10px 0}
+.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;font-size:40px;padding:14px 40px;border:4px solid #3c2a12;border-radius:10px;background:#e7a33e;color:#2a1b08;box-shadow:inset 0 -8px 0 #b8741e,0 8px 0 #000;cursor:pointer;margin:18px 10px 0}
 .btn.alt{background:#9fb7cf;border-color:#24354a;box-shadow:inset 0 -8px 0 #6f879f,0 8px 0 #000}
 .btn:active{transform:translateY(5px);box-shadow:inset 0 -4px 0 #b8741e,0 3px 0 #000}
 .btn:disabled{filter:grayscale(1) brightness(.6)}
@@ -792,7 +793,20 @@ const duelSeed=()=>hashStr(DUEL.code)+(R&&R.lvl||G.level||1);
 function duelFeed(t,col='#fff'){const f=$('duelFeed');const d=document.createElement('div');d.textContent=t;d.style.color=col;f.prepend(d);while(f.children.length>3)f.lastChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),500)},4500);beep(880,.08,'triangle')}
 function duelBar(){const b=$('duelBar');if(MODE!=='duelo'||!DUEL.started){b.style.display='none';return}b.style.display='';const r=DUEL.rival;
  b.textContent=`${DUEL.rivalName}: ${r?(r.fin?'¡terminado!':'nivel '+Math.min(r.lvl,DUEL.n)+' de '+DUEL.n):'…'}`}
-function duelStop(){if(DUEL.uns){try{DUEL.uns()}catch(e){}DUEL.uns=null}DUEL.started=false;$('duelBar').style.display='none'}
+/* Final del 1vs1 (Javi, 2026-12-17: "de una vez por todas"). Se acaba para los dos si alguien termina el último nivel
+   o si a alguien se le acaba el tiempo. Tres vías para enterarse: la suscripción en vivo, una comprobación directa
+   cada 2,5 s (por si la suscripción se corta, p. ej. en iPhone al bloquear la pantalla) y el aviso "over" en duel/<código>. */
+function duelCheck(par){if(!DUEL.started||DUEL.over)return;const r=DUEL.rival||{};
+ if(par&&par.over&&par.over.winner){return par.over.winner===DUEL.me?duelWin(par.over.why):duelLose(par.over.why)}
+ if(r.fin&&!DUEL.fin)return duelLose('fin');if(r.lost)return duelWin('time')}
+let duelTimer=null;
+async function duelPoll(){if(!DUEL.started||DUEL.over||!DUEL.code)return;try{const db=await capDB();const code=DUEL.code;
+ const ps=await withTO(db.collection('duel/'+code+'/p').get());if(code!==DUEL.code)return;const riv=ps.docs.find(d=>d.id!==DUEL.me);if(riv){DUEL.rival=riv.data();DUEL.rivalId=riv.id}
+ const pd=await withTO(db.doc('duel/'+code).get());duelCheck(pd&&pd.exists?pd.data():null);duelBar()}catch(e){}}
+function duelWatch(){clearInterval(duelTimer);duelTimer=setInterval(duelPoll,2500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)duelPoll()});
+async function duelOver(winner,why){try{const db=await capDB();await db.doc('duel/'+DUEL.code).update({over:{winner,why,at:Date.now()}})}catch(e){}}
+function duelStop(){clearInterval(duelTimer);duelTimer=null;if(DUEL.uns){try{DUEL.uns()}catch(e){}DUEL.uns=null}DUEL.started=false;$('duelBar').style.display='none'}
 async function duelMenu(msg){duelStop();const db=await withTO(capDB()).catch(()=>null);
  panel(`<h2>1vs1</h2><p>Los dos jugáis las mismas matrículas. Gana quien supere antes todos los niveles. Solo valen las palabras en orden. Si a uno se le acaba el tiempo en un nivel, pierde y la partida termina para los dos.</p>
  ${db?`<p>Niveles de la partida: ${[3,5,7].map(n=>`<button class="btn ${n===DUEL.n?'':'alt'} nB" data-n="${n}" style="min-width:90px">${n}</button>`).join('')}</p>
@@ -813,17 +827,17 @@ async function duelJoin(code){if(code.length!==4){$('dMsg2').textContent='El có
  const ps=await withTO(db.collection('duel/'+code+'/p').get());const ids=ps.docs.map(d=>d.id);if(ids.length>=2&&!ids.includes(me)){$('dMsg2').textContent='Esa partida ya tiene dos jugadores.';return}
  if(!ids.includes(me))await withTO(db.doc('duel/'+code+'/p/'+me).set({lvl:1,fin:0,fails:0,t:Date.now()}));DUEL.n=+s.data().n||5;DUEL.code=code;duelLobby()}
  catch(e){$('dMsg2').textContent=duelErr(e,'entrar')}}
-async function duelLobby(){const db=await capDB(),u=await capUser();DUEL.over=false;DUEL.fin=0;DUEL.rival=null;DUEL.started=false;DUEL.fails=0;DUEL.st=duelSt0();DUEL.win=null;DUEL.lvlMe=1;DUEL.lostLvl=0;DUEL.why="";
+async function duelLobby(){const db=await capDB(),u=await capUser();DUEL.over=false;DUEL.fin=0;DUEL.rival=null;DUEL.started=false;DUEL.fails=0;DUEL.st=duelSt0();DUEL.win=null;DUEL.lvlMe=1;DUEL.lostLvl=0;DUEL.why="";DUEL.rivalId=null;duelWatch();
  panel(`<h2>1vs1</h2><p>Código de la partida:</p><div class="miniPlate big">${DUEL.code}</div><p>Pásale este código a tu rival. ${DUEL.n} niveles.</p><p id="lobbyTxt" style="color:#f2d36b">Esperando al rival…</p><button class="btn alt" id="gBack">Salir</button>`,true);
  $('gBack').onclick=()=>duelMenu();let go=false;
- DUEL.uns=db.collection('duel/'+DUEL.code+'/p').onSnapshot(async q=>{const riv=q.docs.find(d=>d.id!==DUEL.me);if(!riv)return;const r=riv.data(),prev=DUEL.rival;DUEL.rival=r;
+ DUEL.uns=db.collection('duel/'+DUEL.code+'/p').onSnapshot(async q=>{const riv=q.docs.find(d=>d.id!==DUEL.me);if(!riv)return;const r=riv.data(),prev=DUEL.rival;DUEL.rival=r;DUEL.rivalId=riv.id;
   if(!prev){try{const ps=await u.profiles([riv.id]);DUEL.rivalName=(ps[riv.id]&&ps[riv.id].name)||'Rival'}catch(e){}}
   if(!go){go=true;const lt=$('lobbyTxt');if(lt)lt.textContent=`¡${DUEL.rivalName} está dentro! Empezamos en 3…`;await sleep(3000);DUEL.started=true;DUEL.st=duelSt0();duelPut({st:DUEL.st});G=null;newGame();G.items={};G.charges=0;G.level=1;newRound();preRound();duelBar();return}
   if(DUEL.started&&prev){if(r.lvl>prev.lvl&&!r.fin)duelFeed(`${DUEL.rivalName} ha pasado al nivel ${r.lvl}`,'#9fb7cf');
    if((r.fails||0)>(prev.fails||0))duelFeed(`${DUEL.rivalName} ha fallado el nivel ${r.lvl}`,'#8fb78a');
 }
   // el final se comprueba en cada actualización (no solo en el cambio), por si se perdió algún aviso
-  if(DUEL.started&&!DUEL.over){if(r.fin&&!DUEL.fin)duelLose('fin');else if(r.lost)duelWin('time')}
+  duelCheck()
   duelStatsRefresh();duelBar()},()=>{duelFeed('Se ha perdido la conexión con la partida','#e58b78')})}
 async function duelPut(data){try{const db=await capDB();await db.doc('duel/'+DUEL.code+'/p/'+DUEL.me).update(data)}catch(e){}}
 async function endDuel(ok){R.state='end';timeTxt();await sleep(400);if(DUEL.over)return;const n=R.lvl;duelAcc();
@@ -832,9 +846,9 @@ async function endDuel(ok){R.state='end';timeTxt();await sleep(400);if(DUEL.over
  DUEL.lvlMe=n+1;if(n>=DUEL.n){DUEL.fin=Date.now();await duelPut({lvl:n+1,fin:DUEL.fin,st:DUEL.st});const r=DUEL.rival;if(r&&r.fin&&r.fin<DUEL.fin)return duelLose('fin');if(r&&r.lost)return duelWin('time');return duelWin('fin')}
  duelPut({lvl:n+1,st:DUEL.st});stamp('¡Nivel '+n+'!','#f2d36b');
  panel(`<h2>¡Nivel ${n} superado!</h2><p>Vas al nivel ${n+1} de ${DUEL.n}.</p>${missHTML(missedWords())}<button class="btn" id="dNext">Nivel ${n+1}</button>`);$('dNext').onclick=()=>{G.level=n+1;newRound();preRound()}}
-function duelWin(why){if(DUEL.over)return;DUEL.over=true;DUEL.win=true;DUEL.why=why||'fin';if(R){duelAcc();R.state='end';$('calc').classList.remove('on')}duelPut({st:DUEL.st});ach('duel');duelBar();stamp('¡GANAS!','#f2d36b');quake();for(let i=0;i<4;i++)setTimeout(()=>{burst(W/2+(Math.random()-.5)*600,400,rnd(['#f2d36b','#e58b78','#9fb7cf']),16,220);beep(700+i*150,.1)},i*160);
+function duelWin(why){if(DUEL.over)return;DUEL.over=true;DUEL.win=true;DUEL.why=why||'fin';duelOver(DUEL.me,DUEL.why);if(R){duelAcc();R.state='end';$('calc').classList.remove('on')}duelPut({st:DUEL.st});ach('duel');duelBar();stamp('¡GANAS!','#f2d36b');quake();for(let i=0;i<4;i++)setTimeout(()=>{burst(W/2+(Math.random()-.5)*600,400,rnd(['#f2d36b','#e58b78','#9fb7cf']),16,220);beep(700+i*150,.1)},i*160);
  duelEndPanel()}
-function duelLose(why){if(DUEL.over)return;DUEL.over=true;DUEL.win=false;DUEL.why=why||'fin';if(R){duelAcc();R.state='end';$('calc').classList.remove('on')}duelPut({st:DUEL.st});duelBar();stamp('¡Fin!','#e58b78');beep(160,.5,'sawtooth',.06);
+function duelLose(why){if(DUEL.over)return;DUEL.over=true;DUEL.win=false;DUEL.why=why||'fin';if(DUEL.rivalId)duelOver(DUEL.rivalId,DUEL.why);if(R){duelAcc();R.state='end';$('calc').classList.remove('on')}duelPut({st:DUEL.st});duelBar();stamp('¡Fin!','#e58b78');beep(160,.5,'sawtooth',.06);
  duelEndPanel()}
 
 /* ---------- render ---------- */
@@ -1437,7 +1451,13 @@ function settings(menu){const prev=R?R.state:'pre';if(!menu&&prev==='play')R.sta
  $('sndBtn').onclick=()=>{SOUND=!SOUND;$('sndBtn').textContent='Efectos: '+(SOUND?'sí':'no')};
  $('musBtn').onclick=()=>{MUS.on=!MUS.on;if(MUS.on)musStart();else musStop();$('musBtn').textContent='Música: '+(MUS.on?'sí':'no')};
  $('radBtn').onclick=()=>{$('radio').click();$('radBtn').textContent='Radio: '+$('radio').textContent;$('musBtn').textContent='Música: '+(MUS.on?'sí':'no')};
- $('fsBtn').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+ $('fsBtn').onclick=()=>{const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(document.fullscreenElement||document.webkitFullscreenElement){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}return}
+  if(rq&&!IOS){try{const r=rq.call(d);r&&r.catch&&r.catch(()=>{})}catch(e){}return}
+  // iPhone no deja poner una web a pantalla completa: hay que abrirla como app desde la pantalla de inicio
+  const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+  const back=()=>settings(menu);panel(st?`<h2>Pantalla completa</h2><p>Ya estás usando el juego como app: es lo más grande que permite el iPhone.</p><p class="sm">Si ves bordes negros, bloquea la rotación vertical y gira el móvil en horizontal.</p><button class="btn" id="fsOk">Vale</button>`
+   :`<h2>Pantalla completa en iPhone</h2><p>Safari no deja que una web se ponga sola a pantalla completa. Instálala como app:</p><p>1. Abre el juego en <b>Safari</b>.<br>2. Pulsa <b>Compartir</b> (el cuadrado con la flecha).<br>3. Elige <b>Añadir a pantalla de inicio</b>.<br>4. Abre el juego desde el icono nuevo.</p><button class="btn" id="fsOk">Vale</button>`);$('fsOk').onclick=back};
  const nb=$('nameBtn');if(nb)nb.onclick=()=>{panel(`<h2>Tu nombre</h2><p>Así te verán en el ranking y en el 1vs1.</p><input id="nmIn" maxlength="16" value="${esc(ATLNET.name())}" style="font:inherit;font-size:44px;width:520px;text-align:center;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:6px"><br><button class="btn" id="nmOk">Guardar</button>`);$('nmOk').onclick=async()=>{await ATLNET.setName($('nmIn').value);settings(true)}};
  if(menu){$('tutBtn2').onclick=()=>{beep(440,.1);startTutorial()};$('resBtn').onclick=backMenu;return}
  $('rstBtn').onclick=()=>{if(MODE==='duelo')duelStop();title()};$('resBtn').onclick=()=>{closePanel();if(prev==='play')R.state='play';else if(prev==='pre')preRound()}}
