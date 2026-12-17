@@ -164,7 +164,7 @@ p.boss{color:#ffb4a3!important;background:#4a221d;border:3px solid #7a3328;borde
 .emo{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:34px;letter-spacing:2px;word-break:break-all;max-width:900px;margin:6px auto}
 .miniPlate.big{font-size:64px;display:inline-block;margin:6px 0;white-space:nowrap}
 .lvlRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
-.lvl{font:inherit;font-size:28px;width:64px;height:56px;border:3px solid #120f0e;border-radius:8px;background:#9fb7cf;color:#1b2a3a;cursor:pointer;box-shadow:0 4px 0 #000}.lvl.boss{background:#e58b78}.lvl.k-sprint{background:#9fe0b8}.lvl.k-maraton{background:#c9a7e6}.lvl.cur{background:#f2d36b;transform:scale(1.12)}
+.lvl{font:inherit;font-size:28px;width:64px;height:56px;border:3px solid #120f0e;border-radius:8px;background:#9fb7cf;color:#1b2a3a;cursor:pointer;box-shadow:0 4px 0 #000}.lvl.boss{background:#e58b78}.lvl.k-sprint{background:#9fe0b8}.lvl.k-larga{background:#f0b27a}.lvl.k-maraton{background:#c9a7e6}.lvl.cur{background:#f2d36b;transform:scale(1.12)}
 .mapWrap{display:flex;gap:24px;align-items:flex-start;justify-content:center}
 .map{width:600px;height:520px;background:#2f5f7f;border:5px solid #120f0e;border-radius:10px;overflow:hidden}.mapS{width:100%;height:100%;display:block}
 .city.go{cursor:pointer}.city{cursor:pointer}.ring{animation:ring 1s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes ring{to{transform:scale(1.25);opacity:.4}}
@@ -677,7 +677,7 @@ function newRound(){const C=MODE==='duelo'?cfgDuel(G.level||1):MODE==='diario'?c
  else if(MODE==='duelo'){plate=dictReady?duelTerna(DUEL.code,C.lvl):TERNAS[0];boss=null;bok=()=>true}
  else if(MODE==='palabras'){plate=levelTerna(C.lvl);boss=levelBoss(C.lvl,plate,C.need);bok=boss&&BOSSES[boss].ok||(()=>true)}
  else{boss=(MODE==='km'?C.bossy:isBoss(G.round))?rnd(Object.keys(BOSSES).filter(b=>b!==G.lastBoss)):null;bok=boss&&BOSSES[boss].ok||(()=>true);plate=pickPlate(C.min,bok)}G.lastBoss=boss;const Lt=MODE==='duelo'?withSeed(hashStr(DUEL.code)+C.lvl,()=>pickLetters(plate,bok,C.need)):MODE==='diario'?withSeed(C.daily,()=>pickLetters(plate,bok,C.need)):MODE==='reto'?withSeed(hashStr(plate)+7,()=>pickLetters(plate,bok,C.need)):pickLetters(plate,bok,C.need);
- R={...C,plate,...Lt,num:MODE==='duelo'?String(C.lvl).padStart(4,'0'):MODE==='diario'?String(C.daily%100).padStart(2,'0')+String(Math.floor(C.daily/100)%100).padStart(2,'0'):MODE==='reto'?'0000':MODE==='palabras'?String(C.lvl).padStart(4,'0'):String(1000+Math.floor(Math.random()*9000)).slice(-4),T:C.time||90,done:0,kmNow:0,streak:0,time:90,used:new Set(),fams:new Set(),typed:'',state:'pre',hist:[],usedNitro:false,items:{...G.items,...G.next},pas:{...G.next},rArmed:false,hints:isSolo()?0:2,hintW:null,hits:0,boss,fog:false,el:0,lastOk:null,comboN:0,badN:0,redN:0,gs:[],gPrev:null,q:[],hitch:null,hitchAt:(MODE==='palabras'||MODE==='km')&&Math.random()<.6?15+Math.random()*35:null,toll:null,tollOk:false,bank:0,tollAt:MODE==='km'&&Math.random()<.5?Math.round(C.km*(.4+.2*Math.random())):null};$('hitch').classList.remove('on');$('tollBox').classList.remove('on');if(noLetters()){R.gold='';R.red='';R.goldCov=0;R.redCov=0}R.ghost=MODE==='km'?GHOSTS()[R.city]||null:null;R.secret=pickSecret();R.secOk=false;renderSec();
+ R={...C,plate,...Lt,num:MODE==='duelo'?String(C.lvl).padStart(4,'0'):MODE==='diario'?String(C.daily%100).padStart(2,'0')+String(Math.floor(C.daily/100)%100).padStart(2,'0'):MODE==='reto'?'0000':MODE==='palabras'?String(C.lvl).padStart(4,'0'):String(1000+Math.floor(Math.random()*9000)).slice(-4),T:C.time||90,done:0,kmNow:0,streak:0,time:C.time||90,used:new Set(),fams:new Set(),typed:'',state:'pre',hist:[],usedNitro:false,items:{...G.items,...G.next},pas:{...G.next},rArmed:false,hints:isSolo()?0:2,hintW:null,hits:0,boss,fog:false,el:0,lastOk:null,comboN:0,badN:0,redN:0,gs:[],gPrev:null,q:[],hitch:null,hitchAt:(MODE==='palabras'||MODE==='km')&&Math.random()<.6?15+Math.random()*35:null,toll:null,tollOk:false,bank:0,tollAt:MODE==='km'&&Math.random()<.5?Math.round(C.km*(.4+.2*Math.random())):null};$('hitch').classList.remove('on');$('tollBox').classList.remove('on');if(noLetters()){R.gold='';R.red='';R.goldCov=0;R.redCov=0}if(MODE==='palabras'&&R.kind&&LKIND[R.kind].noHints)R.hints=0;R.ghost=MODE==='km'?GHOSTS()[R.city]||null:null;R.secret=pickSecret();R.secOk=false;renderSec();
  G.next={};const hb=$('hintBox');if(hb){hb.classList.remove('on');hb.innerHTML=''}$('mapBox').classList.remove('on');scene.biome=C.biome;scene.land=MODE==='km'&&C.land||null;$('histL').innerHTML='';render()}
 const bossOk=w=>!R.boss||!BOSSES[R.boss].ok||BOSSES[R.boss].ok(w,R.plate);
 /* Palabras y 1vs1 solo piden un número de palabras: sin letra dorada ni roja (Javi, 2026-12-17) */
@@ -703,12 +703,18 @@ const pt=k=>MODE==='km'?(PROG.parts[k]||0):0;
 const LVT=[],LVUSED=new Set();
 const hintFams=t=>famCount(platesWords(t).filter(w=>PISTAS[w]));
 function levelTerna(n){if(!dictReady)return TERNAS[0];while(LVT.length<n){const i=LVT.length+1,r=rng32(i*7919);const base=Math.min(TERNAS.length-60,Math.floor((TERNAS.length-60)*(1-Math.exp(-(i-1)/120))));let j=base+Math.floor(r()*40);const bb=bossFor(i),nd=cfgLevel(i).need;let guard=0;while((LVUSED.has(TERNAS[j])||hintFams(TERNAS[j])<2||bb&&!bossFeasible(bb,TERNAS[j],nd))&&guard++<TERNAS.length)j=(j+1)%TERNAS.length;LVUSED.add(TERNAS[j]);LVT.push(TERNAS[j])}return LVT[n-1]}
-/* Curva (Javi, 2026-12-17: no todo 7-8 palabras). Base que sube despacio y, dentro de cada bloque de 5, niveles de distinto tipo:
-   1 normal · 2 sprint (menos palabras y menos reloj) · 3 normal+1 · 4 maratón (más palabras y más reloj) · 5 jefe (regla especial) */
-const LKIND={normal:{n:'',dn:0,t:90},sprint:{n:'Sprint',dn:-1,t:55},largo:{n:'',dn:1,t:95},maraton:{n:'Maratón',dn:2,t:125},jefe:{n:'Jefe',dn:0,t:90}};
-const levelKind=n=>['jefe','normal','sprint','largo','maraton'][n%5];
+/* Tipos de nivel (Javi, 2026-12-17): cada bloque de 5 niveles es normal, sprint, larga, maratón y jefe, y cada tipo tiene su rasgo:
+   normal = la partida de siempre · sprint = 45 s y cada palabra suma solo +5 s · larga = muchas palabras (base+3, hasta 8) con más reloj
+   maratón = sin pistas · jefe = regla especial (BOSSES). La base sube despacio: 3, 4 y 5 palabras. */
+const LKIND={normal:{n:'Normal',dn:0,t:90,d:'La partida de siempre.'},
+ sprint:{n:'Sprint',dn:-1,t:45,tb:5,d:'Contrarreloj: empiezas con 45 s y cada palabra en orden suma solo +5 s.'},
+ larga:{n:'Larga',dn:3,t:150,d:'Muchas palabras: el triple de largo, con más reloj.'},
+ maraton:{n:'Maratón',dn:1,t:100,noHints:1,d:'Sin pistas: la bombilla no funciona en este nivel.'},
+ jefe:{n:'Jefe',dn:0,t:90,d:''}};
+const KCOL={normal:'#9fb7cf',sprint:'#9fe0b8',larga:'#f0b27a',maraton:'#c9a7e6',jefe:'#e58b78'};
+const levelKind=n=>['jefe','normal','sprint','larga','maraton'][n%5];
 function cfgLevel(n){const k=levelKind(n),K=LKIND[k],b=Math.min(5,3+Math.floor((n-1)/8)),need=Math.max(3,Math.min(8,b+K.dn)),tt=Math.max(K.t-15,K.t-5*Math.floor(n/20));
- return{from:'',to:'',lvl:n,kind:k,title:`Nivel ${n}`+(K.n&&k!=='jefe'?' · '+K.n:''),need,km:0,min:20,biome:(n-1)%2,goldV:15+Math.min(30,n),redV:Math.min(60,10+2*n),nitroMax:80+Math.min(120,4*n),time:tt}}
+ return{from:'',to:'',lvl:n,kind:k,title:`Nivel ${n}`+(k!=='jefe'&&k!=='normal'?' · '+K.n:''),need,km:0,min:20,biome:(n-1)%2,goldV:15+Math.min(30,n),redV:Math.min(60,10+2*n),nitroMax:80+Math.min(120,4*n),time:tt}}
 /* un jefe solo vale si con su regla quedan al menos el doble de lo pedido + 4 familias en orden (nada de condiciones imposibles) */
 function bossFeasible(b,plate,need){const ok=BOSSES[b]&&BOSSES[b].ok;return !ok||famCount(platesWords(plate).filter(w=>ok(w,plate)))>=Math.max(need+6,2*need+4)}
 function levelBoss(n,plate,need){const b=bossFor(n);if(!b)return null;if(bossFeasible(b,plate,need))return b;
@@ -874,7 +880,7 @@ function prizeBase(){return 100+50*Math.min(G.round,8)}
 let timeLast='';function timeTxt(){const t=Math.max(0,Math.ceil(R.time));const s=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),low=t<=10&&R.state==='play',k=s+low;if(k===timeLast)return;timeLast=k;$('time').textContent=s;$('timer').classList.toggle('low',low)}
 function renderHelp(){let h='';for(const k of Object.keys(ITEMS)){if(R.items[k]){const a=isAct(k);h+=`<div class="it${a?' use':' pas'}${k==='rueda'&&R.rArmed?' armed':''}" data-k="${k}" title="${ITEMS[k].n}">${ART(k)}<i>${a?'Usar':'1 prueba'}</i></div>`}}
  if(R.rArmed&&!R.items.rueda)h+=`<div class="it pas armed" data-k="rueda">${ART('rueda')}<i>Activa</i></div>`;$('help').innerHTML=h}
-function giveHint(){if(R.state!=='play')return;if(R.hints<=0){shake($('hintBtn'));say('No te quedan pistas en esta prueba');return}
+function giveHint(){if(R.state!=='play')return;if(R.hints<=0){shake($('hintBtn'));say(MODE==='palabras'&&R.kind==='maraton'?'Maratón: en este nivel no hay pistas':'No te quedan pistas en esta prueba');return}
  const sec=R.secret&&!R.secOk?R.secret:null,sF=sec&&FAM.get(sec),sD=sec&&DEF(sec);
  const cand=R.pool.filter(w=>PISTAS[w]&&inOrder(w,R.plate)&&!R.fams.has(FAM.get(w))&&w!==R.hintW&&bossOk(w)&&(!R.dead||!w.includes(R.dead))&&!(sec&&(FAM.get(w)===sF||PISTAS[w]===sD)));
  let w,txt;
@@ -975,7 +981,7 @@ async function submit(){const w=R.typed;if(!w)return;const vis=$('visor');
  cb.classList.remove('on');
  // efectos sobre el estado
  let breaks=red>0;if(breaks&&failSaved())breaks=false;
- if(ord){R.done++;if(R.boss!=='radar'){R.time+=10;const tb=$('tBonus');tb.style.opacity=1;bump(tb);setTimeout(()=>tb.style.opacity=0,900)}R.streak=breaks?0:R.streak+1}else{R.streak=0}
+ if(ord){R.done++;if(R.boss!=='radar'){const tbv=MODE==='palabras'&&R.kind&&LKIND[R.kind].tb||10;R.time+=tbv;const tb=$('tBonus');tb.textContent='+'+tbv+"''";tb.style.opacity=1;bump(tb);setTimeout(()=>tb.style.opacity=0,900)}R.streak=breaks?0:R.streak+1}else{R.streak=0}
  const gain=Math.max(0,pts)*(has('turbo')?1.5:1);G.nitro=breaks&&!has('pino')?0:Math.max(0,G.nitro+gain);let gained=0;while(G.charges<NMAX&&G.nitro>=nitroNeed()){G.nitro-=nitroNeed();G.charges++;gained++}if(G.charges>=NMAX)G.nitro=0;
  const kmFrom=R.kmNow;R.kmNow=Math.max(0,R.kmNow+(pts>0?Math.round(pts*(1+.1*pt('motor'))):pts));tollAfterWord(w);hitchCheck(w);
  if(pts>=30)quake();scene.kick=Math.min(3,pts/20);
@@ -1296,9 +1302,9 @@ function garage(back){const lv=carLevel();
  <p class="sm">Ganas una pieza cada 5 niveles del modo Palabras. Las mejoras solo actúan en el modo Kilómetros. Los países nuevos se abren con los niveles 5, 10, 15 y 20 de Palabras, y luego cada 10.</p>
  <button class="btn" id="gBack">Volver</button>`);$('gBack').onclick=back}
 function levels(){const n=PROG.lvl,np=nextPartLvl();
- panel(`<h2>Modo Palabras</h2><div class="miniPlate big">${String(n).padStart(4,'0')} ???</div><p>Nivel <b style="color:#f2d36b">${n}</b>${(()=>{const c=cfgLevel(n),K=LKIND[c.kind];return K.n&&c.kind!=='jefe'?` (<b style="color:#9fe0b8">${K.n}</b>)`:''})()}: escribe <b>${cfgLevel(n).need}</b> palabras en orden en <b>${cfgLevel(n).time} s</b> para pasarlo.</p>${(()=>{const bn=Math.ceil(n/5)*5,B=BOSSES[bossFor(bn)];return `<p class="boss"><b>${bn===n?'Nivel jefe':'Próximo jefe, nivel '+bn}: ${B.n}.</b> ${B.d}</p>`})()}
+ panel(`<h2>Modo Palabras</h2><div class="miniPlate big">${String(n).padStart(4,'0')} ???</div><p>Nivel <b style="color:#f2d36b">${n}</b>${(()=>{const c=cfgLevel(n);return c.kind!=='jefe'?` · <b style="color:${KCOL[c.kind]}">${LKIND[c.kind].n}</b>`:''})()}: escribe <b>${cfgLevel(n).need}</b> palabras en orden en <b>${cfgLevel(n).time} s</b> para pasarlo.${(()=>{const c=cfgLevel(n);return c.kind!=='jefe'?`<br><span class="sm">${LKIND[c.kind].d}</span>`:''})()}</p>${(()=>{const bn=Math.ceil(n/5)*5,B=BOSSES[bossFor(bn)];return `<p class="boss"><b>${bn===n?'Nivel jefe':'Próximo jefe, nivel '+bn}: ${B.n}.</b> ${B.d}</p>`})()}
  <p class="sm">${np?`Próxima pieza del coche en el nivel ${np}.`:'Ya tienes todas las piezas al máximo.'} Piezas: ${PORDER.filter(k=>PROG.parts[k]).length} de 4 · Coche nivel ${carLevel()}.</p>
- <div class="lvlRow">${Array.from({length:Math.min(n,12)},(_,i)=>n-Math.min(n,12)+1+i).map(i=>`<button class="lvl ${i===n?'cur':''} ${i%5===0?'boss':''} k-${levelKind(i)}" data-l="${i}" title="${i%5===0?BOSSES[bossFor(i)].n:(LKIND[levelKind(i)].n||'Normal')+' · '+cfgLevel(i).need+' palabras'}">${i}</button>`).join('')}</div>
+ <div class="lvlRow">${Array.from({length:Math.min(n,12)},(_,i)=>n-Math.min(n,12)+1+i).map(i=>`<button class="lvl ${i===n?'cur':''} ${i%5===0?'boss':''} k-${levelKind(i)}" data-l="${i}" title="${i%5===0?BOSSES[bossFor(i)].n:LKIND[levelKind(i)].n+' · '+cfgLevel(i).need+' palabras'}">${i}</button>`).join('')}</div>
  <button class="btn alt" id="gGar">Garaje</button><button class="btn alt" id="gShop">Gasolinera</button><button class="btn" id="gPlay">Jugar nivel ${n}</button><br><button class="btn alt" id="gBack">Volver</button>`,true);
  ov.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{startLevel(+b.dataset.l)});
  $('gPlay').onclick=()=>startLevel(n);$('gGar').onclick=()=>garage(levels);$('gBack').onclick=modes;$('gShop').onclick=()=>{newGame();shop(false,levels)}}
@@ -1365,7 +1371,7 @@ function modes(){const best=m=>+(load('atl_best_'+m)||0);
 function tryFull(){try{const d=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function preRound(){hideMenu();render();$('plate').classList.add('back');
  const goal=MODE==='palabras'||MODE==='duelo'?`<div><div class="key blue" style="margin:auto"><span>${R.need}</span></div><p>palabras en orden</p></div>`:`<div><div class="key blue" style="margin:auto"><span style="font-size:30px">km</span></div><p>${R.km} km hasta ${R.to}</p></div>`;
- panel(`<h2>${MODE!=='inf'?R.title+(R.boss?' · <span style="color:#e58b78">Jefe</span>':''):`Misión ${R.city} · ${R.boss?'<span style="color:#e58b78">Prueba jefe</span>':'Prueba '+(R.step+1)+' de 3'}`}</h2>${R.boss?`<p class="boss"><b>${BOSSES[R.boss].n}:</b> ${BOSSES[R.boss].d} Premio ×1,5.</p>`:''}<p>${noLetters()?'Tu objetivo en esta matrícula:':'Reverso de la matrícula. Apunta los modificadores:'}</p>
+ panel(`<h2>${MODE!=='inf'?R.title+(R.boss?' · <span style="color:#e58b78">Jefe</span>':''):`Misión ${R.city} · ${R.boss?'<span style="color:#e58b78">Prueba jefe</span>':'Prueba '+(R.step+1)+' de 3'}`}</h2>${R.boss?`<p class="boss"><b>${BOSSES[R.boss].n}:</b> ${BOSSES[R.boss].d} Premio ×1,5.</p>`:''}${MODE==='palabras'&&R.kind&&R.kind!=='jefe'&&R.kind!=='normal'?`<p style="color:${KCOL[R.kind]}"><b>${LKIND[R.kind].n}:</b> ${LKIND[R.kind].d}</p>`:''}<p>${noLetters()?'Tu objetivo en esta matrícula:':'Reverso de la matrícula. Apunta los modificadores:'}</p>
  <div style="display:flex;gap:40px;justify-content:center;margin:20px 0">
  ${noLetters()?'':`<div><div class="key goldk" style="margin:auto"><span>${R.gold}</span></div><p style="color:#f2d36b">+${R.goldV} por uso</p><p class="sm">en ${R.goldCov} de cada 100 palabras posibles</p></div>
  <div><div class="key redk" style="margin:auto"><span>${R.red}</span></div><p style="color:#e58b78">−${R.redV} por uso</p><p class="sm">en ${R.redCov} de cada 100 palabras posibles</p></div>`}
