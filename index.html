@@ -612,7 +612,7 @@ $('radio').addEventListener('click',()=>{audio();if(!MUS.on){MUS.on=true;MUS.st=
 let WORDS=[],DICT=new Set(),FAM=new Map(),dictReady=false,PISTAS={};
 fetch('pistas.json').then(r=>r.json()).then(j=>{PISTAS=j;FAMDEF=null}).catch(()=>{});
 let SIGN={};fetch('significados.json').then(r=>r.json()).then(j=>{SIGN=j;FAMDEF=null}).catch(()=>{});
-fetch('palabras.txt').then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{const p=l.trim().split(',');if(!p[0])return;p.forEach(w=>{DICT.add(w);WORDS.push(w);FAM.set(w,p[0])})});dictReady=true;document.querySelectorAll('.modeBtn').forEach(b=>b.disabled=false);const l=$('loadTxt');if(l)l.textContent='';try{if($('menu').classList.contains('on'))menuRefresh();checkRetoLink()}catch(e){}}).catch(()=>{const l=$('loadTxt');if(l)l.textContent='No se pudo cargar el diccionario'});
+fetch('palabras.txt').then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{const p=l.trim().split(',');if(!p[0])return;p.forEach(w=>{DICT.add(w);WORDS.push(w);FAM.set(w,p[0])})});dictReady=true;document.querySelectorAll('.modeBtn').forEach(b=>b.disabled=false);const l=$('loadTxt');if(l)l.textContent='';try{if($('menu').classList.contains('on'))menuRefresh();checkRetoLink();checkInvite()}catch(e){}}).catch(()=>{const l=$('loadTxt');if(l)l.textContent='No se pudo cargar el diccionario'});
 
 /* ---------- datos del juego ---------- */
 const MODES={
@@ -850,12 +850,14 @@ function duelStop(){clearInterval(duelTimer);duelTimer=null;if(DUEL.uns){try{DUE
 async function duelMenu(msg){duelStop();const db=await withTO(capDB()).catch(()=>null);
  panel(`<h2>Competitivo</h2><p>Los dos jugáis las mismas matrículas. Gana quien supere antes todos los niveles. Solo valen las palabras en orden. Si a uno se le acaba el tiempo en un nivel, pierde y la partida termina para los dos.</p>
  ${db?`<p>Niveles de la partida: ${[3,5,7].map(n=>`<button class="btn ${n===DUEL.n?'':'alt'} nB" data-n="${n}" style="min-width:90px">${n}</button>`).join('')}</p>
- <button class="btn" id="dNew">Crear partida</button><p style="margin-top:22px">¿Tienes un código?</p><input id="dCode" maxlength="4" autocomplete="off" placeholder="ABCD" style="font:inherit;font-size:44px;width:220px;text-align:center;text-transform:uppercase;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:4px"> <button class="btn" id="dJoin">Unirme</button>`
+ <button class="btn" id="dNew">Crear partida</button><p style="margin-top:22px">¿Tienes un código?</p><input id="dCode" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD" style="font:inherit;font-size:44px;width:220px;text-align:center;text-transform:uppercase;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:4px"> <button class="btn" id="dJoin">Unirme</button>`
  :`<p class="sm">${window.ATLNET?'Este modo necesita conexión a internet.':'Este modo necesita abrir el juego dentro de Claude con tu cuenta.'}</p>`}
  <p class="sm" id="dMsg2" style="color:#e58b78">${msg?esc(msg):''}</p><button class="btn alt" id="gBack">Volver</button>`,true);
  $('gBack').onclick=modes;if(!db)return;
  ov.querySelectorAll('.nB').forEach(b=>b.onclick=()=>{DUEL.n=+b.dataset.n;duelMenu()});
- $('dNew').onclick=()=>duelCreate();$('dJoin').onclick=()=>duelJoin(($('dCode').value||'').toUpperCase().replace(/[^A-Z]/g,''))}
+ $('dNew').onclick=()=>duelCreate();const go=()=>duelJoin(cleanCode($('dCode').value));$('dJoin').onclick=go;$('dCode').onkeydown=e=>{if(e.key==='Enter')go()}}
+const cleanCode=v=>String(v||'').normalize('NFD').toUpperCase().replace(/[^A-Z]/g,'');
+const noGame=code=>`No existe ninguna partida con el código ${code}. Comprobad que los dos abrís el juego desde el mismo enlace: ${window.ATLNET?'tú estás en la web '+location.host+' y las partidas creadas en la versión de Claude no se ven aquí.':'tú estás en la versión de Claude y las partidas creadas en la web de Netlify no se ven aquí.'}`;
 function duelErr(e,qué){const m=String(e&&(e.code||e.message||e)||'');if(/sin cuenta/.test(m))return'Para jugar en línea tienes que abrir el juego con tu cuenta de Claude.';if(/timeout/.test(m))return'La conexión va lenta y no ha respondido. Inténtalo otra vez.';if(/perm|denied|forbid|refus|not allowed|unauthor|403|level|interact/i.test(m))return'No tienes permiso para '+qué+': quien te pasó el juego tiene que compartirlo contigo como Colaborador, no solo como lector.';return'No se ha podido '+qué+'. Inténtalo otra vez.'}
 async function duelSetup(){const db=await withTO(capDB()),u=await withTO(capUser());const me=u?await u.id():null;if(!db||!me)throw new Error('sin cuenta');DUEL.me=me;return{db,u,me}}
 async function duelCreate(){$('dMsg2').textContent='Creando partida…';try{const{db,me}=await duelSetup();const A='ABCDEFGHJKLMNPRSTUVXYZ';let code='';
@@ -863,12 +865,12 @@ async function duelCreate(){$('dMsg2').textContent='Creando partida…';try{cons
  await withTO(db.doc('duel/'+code).set({n:DUEL.n,host:me,created:Date.now()}));await withTO(db.doc('duel/'+code+'/p/'+me).set({lvl:1,fin:0,fails:0,t:Date.now()}));
  DUEL.code=code;duelLobby()}catch(e){$('dMsg2').textContent=duelErr(e,'crear la partida')}}
 async function duelJoin(code){if(code.length!==4){$('dMsg2').textContent='El código tiene 4 letras.';return}$('dMsg2').textContent='Buscando partida…';
- try{const{db,me}=await duelSetup();const s=await withTO(db.doc('duel/'+code).get());if(!s.exists){$('dMsg2').textContent='No existe ninguna partida con ese código.';return}if((s.data()||{}).mode==='coop'){$('dMsg2').textContent='Ese código es de una partida Cooperativa. Entra desde el modo Cooperativo.';return}
+ try{const{db,me}=await duelSetup();const s=await withTO(db.doc('duel/'+code).get());if(!s.exists){$('dMsg2').textContent=noGame(code);return}if((s.data()||{}).mode==='coop'){MODE='coop';await coopMenu();return coopJoin(code)}
  const ps=await withTO(db.collection('duel/'+code+'/p').get());const ids=ps.docs.map(d=>d.id);if(ids.length>=2&&!ids.includes(me)){$('dMsg2').textContent='Esa partida ya tiene dos jugadores.';return}
  if(!ids.includes(me))await withTO(db.doc('duel/'+code+'/p/'+me).set({lvl:1,fin:0,fails:0,t:Date.now()}));DUEL.n=+s.data().n||5;DUEL.code=code;duelLobby()}
  catch(e){$('dMsg2').textContent=duelErr(e,'entrar')}}
 async function duelLobby(){const db=await capDB(),u=await capUser();DUEL.over=false;DUEL.fin=0;DUEL.rival=null;DUEL.started=false;DUEL.fails=0;DUEL.st=duelSt0();DUEL.win=null;DUEL.lvlMe=1;DUEL.lostLvl=0;DUEL.why="";DUEL.rivalId=null;duelWatch();
- panel(`<h2>Competitivo</h2><p>Código de la partida:</p><div class="miniPlate big">${DUEL.code}</div><p>Pásale este código a tu rival. ${DUEL.n} niveles.</p><p id="lobbyTxt" style="color:#f2d36b">Esperando al rival…</p><button class="btn alt" id="gBack">Salir</button>`,true);
+ panel(`<h2>Competitivo</h2><p>Código de la partida:</p><div class="miniPlate big">${DUEL.code}</div><p>Pásale este código a tu rival. ${DUEL.n} niveles.</p><p id="lobbyTxt" style="color:#f2d36b">Esperando al rival…</p>${window.ATLNET?'<button class="btn" id="invB">Enviar invitación</button><p class="sm" id="invM"></p>':''}<button class="btn alt" id="gBack">Salir</button>`,true);invBtn('duelo',DUEL.code);
  $('gBack').onclick=()=>duelMenu();let go=false;
  DUEL.uns=db.collection('duel/'+DUEL.code+'/p').onSnapshot(async q=>{const riv=q.docs.find(d=>d.id!==DUEL.me);if(!riv)return;const r=riv.data(),prev=DUEL.rival;DUEL.rival=r;DUEL.rivalId=riv.id;
   if(!prev){try{const ps=await u.profiles([riv.id]);DUEL.rivalName=(ps[riv.id]&&ps[riv.id].name)||'Rival'}catch(e){}}
@@ -903,25 +905,25 @@ function cfgCoop(r){return{title:`Cooperativo · Matrícula ${r} de ${COOP.n}`,l
 async function coopMenu(msg){coopStop();const db=await withTO(capDB()).catch(()=>null);{
  panel(`<h2>Cooperativo</h2><p>Jugáis los dos juntos, por turnos, para hacer la máxima puntuación de equipo. En tu turno escribes una palabra; al enviarla, tu pantalla se queda en gris y le toca a tu compañero. ${COOP_TURN} segundos por turno y 8 turnos por matrícula.</p>
  ${db?`<p>Matrículas: ${[2,3,4].map(n=>`<button class="btn ${n===COOP.n?'':'alt'} nB" data-n="${n}" style="min-width:90px">${n}</button>`).join('')}</p>
- <button class="btn" id="cNew">Crear partida</button><p style="margin-top:22px">¿Tienes un código?</p><input id="cCode" maxlength="4" autocomplete="off" placeholder="ABCD" style="font:inherit;font-size:44px;width:220px;text-align:center;text-transform:uppercase;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:4px"> <button class="btn" id="cJoin">Unirme</button>`
+ <button class="btn" id="cNew">Crear partida</button><p style="margin-top:22px">¿Tienes un código?</p><input id="cCode" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD" style="font:inherit;font-size:44px;width:220px;text-align:center;text-transform:uppercase;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:4px"> <button class="btn" id="cJoin">Unirme</button>`
  :`<p class="sm">${window.ATLNET?'Este modo necesita conexión a internet.':'Este modo necesita abrir el juego dentro de Claude con tu cuenta.'}</p>`}
  <p class="sm" id="cMsg" style="color:#e58b78">${msg?esc(msg):''}</p><button class="btn alt" id="gBack">Volver</button>`,true);
  $('gBack').onclick=modes;if(!db)return;
  ov.querySelectorAll('.nB').forEach(b=>b.onclick=()=>{COOP.n=+b.dataset.n;coopMenu()});
- $('cNew').onclick=coopCreate;$('cJoin').onclick=()=>coopJoin(($('cCode').value||'').toUpperCase().replace(/[^A-Z]/g,''))}}
+ $('cNew').onclick=coopCreate;const go=()=>coopJoin(cleanCode($('cCode').value));$('cJoin').onclick=go;$('cCode').onkeydown=e=>{if(e.key==='Enter')go()}}}
 async function coopCreate(){$('cMsg').textContent='Creando partida…';try{const{db,me}=await duelSetup();COOP.me=me;const A='ABCDEFGHJKLMNPRSTUVXYZ';let code='';
  for(let k=0;k<6;k++){code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await withTO(db.doc('duel/'+code).get());if(!s.exists)break}
  await withTO(db.doc('duel/'+code).set({n:COOP.n,host:me,created:Date.now(),mode:'coop'}));await withTO(db.doc('duel/'+code+'/p/'+me).set({moves:[],t:Date.now()}));
  COOP.code=code;COOP.host=me;coopLobby()}catch(e){$('cMsg').textContent=duelErr(e,'crear la partida')}}
 async function coopJoin(code){if(code.length!==4){$('cMsg').textContent='El código tiene 4 letras.';return}$('cMsg').textContent='Buscando partida…';
- try{const{db,me}=await duelSetup();COOP.me=me;const s=await withTO(db.doc('duel/'+code).get());if(!s.exists){$('cMsg').textContent='No existe ninguna partida con ese código.';return}
- const d=s.data()||{};if(d.mode!=='coop'){$('cMsg').textContent='Ese código es de una partida Competitiva. Entra desde el modo Competitivo.';return}
+ try{const{db,me}=await duelSetup();COOP.me=me;const s=await withTO(db.doc('duel/'+code).get());if(!s.exists){$('cMsg').textContent=noGame(code);return}
+ const d=s.data()||{};if(d.mode!=='coop'){MODE='duelo';await duelMenu();return duelJoin(code)}
  const ps=await withTO(db.collection('duel/'+code+'/p').get());const ids=ps.docs.map(x=>x.id);if(ids.length>=2&&!ids.includes(me)){$('cMsg').textContent='Esa partida ya tiene dos jugadores.';return}
  if(!ids.includes(me))await withTO(db.doc('duel/'+code+'/p/'+me).set({moves:[],t:Date.now()}));COOP.n=+d.n||3;COOP.code=code;COOP.host=d.host;coopLobby()}
  catch(e){$('cMsg').textContent=duelErr(e,'entrar')}}
 async function coopLobby(){const db=await capDB(),u=await capUser();Object.assign(COOP,{g:0,total:0,mine:[],seen:new Map(),started:false,over:false,partner:null,left:false,pts:{},words:{},best:{},busy:false});
  try{const ps=await u.profiles([COOP.me]);COOP.myName=(ps[COOP.me]&&ps[COOP.me].name)||'Tú'}catch(e){}
- panel(`<h2>Cooperativo</h2><p>Código de la partida:</p><div class="miniPlate big">${COOP.code}</div><p>Pásale este código a tu compañero. ${COOP.n} matrículas.</p><p id="lobbyTxt" style="color:#f2d36b">Esperando a tu compañero…</p><button class="btn alt" id="gBack">Salir</button>`,true);
+ panel(`<h2>Cooperativo</h2><p>Código de la partida:</p><div class="miniPlate big">${COOP.code}</div><p>Pásale este código a tu compañero. ${COOP.n} matrículas.</p><p id="lobbyTxt" style="color:#f2d36b">Esperando a tu compañero…</p>${window.ATLNET?'<button class="btn" id="invB">Enviar invitación</button><p class="sm" id="invM"></p>':''}<button class="btn alt" id="gBack">Salir</button>`,true);invBtn('coop',COOP.code);
  $('gBack').onclick=()=>coopMenu();
  const onDocs=async docs=>{const pa=docs.find(d=>d.id!==COOP.me);if(pa&&!COOP.partner){COOP.partner=pa.id;try{const ps=await u.profiles([pa.id]);COOP.pName=(ps[pa.id]&&ps[pa.id].name)||'Compañero'}catch(e){}
    if(!COOP.started&&!COOP.go){COOP.go=1;const lt=$('lobbyTxt');if(lt)lt.textContent=`¡${COOP.pName} está dentro! Empezamos en 3…`;await sleep(3000);coopStart()}}
@@ -1700,7 +1702,7 @@ function parseReto(t){const m=String(t||'').toUpperCase().replace(/\s/g,'').matc
 function retoLink(code){if(!window.ATLNET)return '';const nm=ATLNET.name();return location.origin+location.pathname+'#reto='+code+'-'+encodeURIComponent(nm)}
 function retoMenu(msg){panel(`<h2>Reta a un amigo</h2><p>Juega una matrícula durante 90 segundos y pásale el código a quien quieras. Tendrá que superar tus km con la misma matrícula.</p>
  <button class="btn" id="rNew">Matrícula nueva</button><p style="margin-top:22px">¿Te han retado? Escribe el código:</p>
- <input id="rCode" maxlength="9" autocomplete="off" placeholder="ABC-120" style="font:inherit;font-size:44px;width:320px;text-align:center;text-transform:uppercase;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:4px"> <button class="btn" id="rJoin">Aceptar</button>
+ <input id="rCode" maxlength="9" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABC-120" style="font:inherit;font-size:44px;width:320px;text-align:center;text-transform:uppercase;background:#1b1715;color:#fff;border:4px solid #6d6157;border-radius:10px;padding:4px"> <button class="btn" id="rJoin">Aceptar</button>
  <p class="sm" id="rMsg" style="color:#e58b78">${msg?esc(msg):''}</p><button class="btn alt" id="gBack">Volver</button>`,true);
  $('gBack').onclick=modes;
  $('rNew').onclick=()=>{RETO={plate:dailyTerna(Math.floor(Math.random()*1e9)),vs:null};retoStart()};
@@ -1717,6 +1719,13 @@ async function endReto(){R.state='end';timeTxt();stamp('¡Tiempo!','#f2d36b');qu
  <p>Tu código para retar a otros: <b class="rcode">${code}</b></p>${secHTML()}${missHTML(missedWords())}
  <button class="btn alt" id="rOut">Menú</button><button class="btn alt" id="rAgain">Otra matrícula</button><button class="btn" id="dShare">Retar a alguien</button><p class="sm" id="dMsg"></p>`,true);
  $('rOut').onclick=title;$('rAgain').onclick=()=>{RETO={plate:dailyTerna(Math.floor(Math.random()*1e9)),vs:null};retoStart()};$('dShare').onclick=()=>shareRes(txt)}
+/* invitación por enlace (web): #coop=ABCD / #duelo=ABCD entra directamente en la partida */
+function invBtn(m,code){const b=$('invB');if(!b)return;b.onclick=async()=>{const url=location.origin+location.pathname+'#'+m+'='+code,text=`Juega conmigo a ¡A toda letra! Código: ${code}`;
+ if(navigator.share){try{await navigator.share({text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const o=$('invM');try{await navigator.clipboard.writeText(text+' '+url);if(o)o.textContent='Enlace copiado: pégalo en un mensaje'}catch(e){if(o)o.textContent=url}}}
+async function checkInvite(){const x=/^#(coop|duelo)=([A-Za-z]{4})$/.exec(location.hash||'');if(!x)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ if(COOP.started||DUEL.started)return;const code=x[2].toUpperCase();if(x[1]==='coop'){MODE='coop';await coopMenu();if($('cMsg')&&$('cNew'))coopJoin(code)}else{MODE='duelo';await duelMenu();if($('dMsg2')&&$('dNew'))duelJoin(code)}}
+addEventListener('hashchange',checkInvite);
 function checkRetoLink(){const h=location.hash||'';if(!h.startsWith('#reto='))return;const r=parseReto(h.slice(6));try{history.replaceState(null,'',location.pathname)}catch(e){}if(!r)return;RETO=r;MODE='reto';retoIntro()}
 
 /* ---------- autoestopista: una petición opcional; si la cumples, te paga ---------- */

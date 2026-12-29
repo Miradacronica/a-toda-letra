@@ -19,8 +19,8 @@ Opción con línea de comandos (si tienes Node.js): `npm install` y `npx netlify
 - **iPhone (Safari):** abre el enlace → botón Compartir → *Añadir a pantalla de inicio*. Gira el móvil en horizontal.
 Así se abre a pantalla completa como una app.
 
-## Jugar 1vs1
-Cada uno pone su nombre en **Ajustes → Tu nombre**. Uno entra en Jugar → 1vs1 → Crear partida y le pasa el código de 4 letras al otro, que lo escribe en *¿Tienes un código?*.
+## Jugar con otra persona
+Cada uno pone su nombre en **Ajustes → Tu nombre**. Uno entra en Jugar → Competitivo o Cooperativo → Crear partida y pulsa **Enviar invitación**: el otro abre el enlace y entra directamente. También puede escribir el código de 4 letras en *¿Tienes un código?*. Los dos tienen que abrir el juego desde la misma dirección: las partidas de la web y las de la versión de Claude van por separado.
 
 ## Qué hay dentro
 - `index.html`, `palabras.txt`, `pistas.json`, `significados.json`, `a/`: el juego.

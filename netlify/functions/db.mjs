@@ -30,7 +30,7 @@ export default async (req) => {
     for (const [re, own] of WRITE) { const m = path.match(re); if (m) return !own || m[1] === uid; }
     return false;
   };
-  const okData = (d) => d && typeof d === "object" && !Array.isArray(d) && JSON.stringify(d).length < 2000;
+  const okData = (d) => d && typeof d === "object" && !Array.isArray(d) && JSON.stringify(d).length < 8000;
 
   if (op === "get") {
     if (!/^(rank|name|duel)\//.test(path)) return json({ error: "path" }, 403);
