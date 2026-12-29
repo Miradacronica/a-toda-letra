@@ -1,6 +1,9 @@
 // Caché para que el juego cargue rápido y funcione sin conexión (salvo ranking y 1 contra 1).
-const V='atl-5161f70ccc';
+const V='atl-4bf925437b';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(['/','/index.html','/palabras.txt','/pistas.json','/significados.json','/netlify-db.js','/a/barra.svg','/a/bg-bosque.webp','/a/bg-desierto.webp','/a/bg-modos.webp','/a/bolsa.svg','/a/carretera.svg','/a/corazon-0.svg','/a/corazon-1.svg','/a/corazon-2.svg','/a/dado.svg','/a/enter.svg','/a/estrella.svg','/a/fuente/balatro.otf','/a/matricula.png','/a/moneda.svg','/a/novato-off.svg','/a/novato.svg','/a/pino-off.svg','/a/pino.svg','/a/ruta.svg','/a/senal.svg','/a/tecla-azul.png','/a/tecla-azul.svg','/a/tecla-dorada.png','/a/tecla-dorada.svg','/a/tecla-marron.png','/a/tecla-marron.svg','/a/tecla-roja.png','/a/tecla-roja.svg','/a/tuerca.svg'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/')||u.origin!==location.origin&&!u.host.includes('fonts.'))return;
+ // la página se pide primero a la red (3 s como mucho): así los dos móviles juegan con la misma versión
+ if(e.request.mode==='navigate'){e.respondWith(caches.open(V).then(async c=>{const net=fetch(e.request).then(r=>{if(r.ok)c.put('/index.html',r.clone());return r});
+  const slow=new Promise(r=>setTimeout(r,3000));const r=await Promise.race([net,slow]).catch(()=>null);return r||await c.match('/index.html')||net}));return}
  e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(e.request);const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>hit||Response.error());return hit||net}))});
